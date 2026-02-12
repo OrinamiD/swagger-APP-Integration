@@ -1,13 +1,17 @@
 import express from "express";
 
 import swaggerUi from "swagger-ui-express";
-import swaggerSpec from "./src/configs/swagger.config.js";
+
+import rateLimit from "express-rate-limit";
 
 import cors from "cors";
 
 import helmet from "helmet";
 
 import { port } from "./src/configs/env.js";
+
+import swaggerSpec from "./src/configs/swagger.config.js";
+
 import router from "./src/routes/index.route.js";
 
 const app = express();
@@ -24,11 +28,19 @@ app.use(express.json());
 
 app.use(helmet());
 
-// limiter
-
 if (process.env.NODE_ENV === "production") {
   app.set("trust proxy", 1);
 }
+
+// Rate limiter
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: "Too many requests from this IP, please try again later.",
+});
+app.use(limiter);
 
 // Swagger
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
